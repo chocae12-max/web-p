@@ -1,12 +1,84 @@
-<!DOCTYPE html>
-
+<!doctype html>
+<html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9faf5">
+  <meta name="description" content="묶음상품을 최대 4개까지 입력해 100mL, 100g 또는 1개당 가격을 바로 비교하세요.">
+  <title>장보기 저울 · 묶음상품 가격 비교기</title>
+  <script>
+    // 첫 화면부터 기기 설정 또는 마지막에 선택한 테마를 적용한다.
+    let preferredTheme = null;
+    try { preferredTheme = localStorage.getItem("basket-theme"); } catch {}
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+      const dark = preferredTheme === "dark" || (preferredTheme !== "light" && systemDark.matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#131c19" : "#fafbf6";
+    }
+    applyTheme();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
 </head>
-
 <body>
-    <hr> HELLLO
-    <P> I am a university student studying coding.</P>
-</body>
-</html>
+<header class="top"><div class="top-inner">
+  <span class="brand"><span class="brand-mark" aria-hidden="true"><i class="basket"></i></span>장보기 저울</span>
+  <div class="header-tools">
+  <button id="theme" type="button" class="theme-button" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span> 다크모드</button>
+  <button id="help" class="help-btn" type="button"><span aria-hidden="true" class="qmark">?</span> 사용법</button>
+  </div>
+</div></header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy"><h1 id="title">뭐가 더 <em>싸지?</em></h1><p>가격표가 헷갈릴 땐, 같은 양으로 비교해 보세요.</p></div>
+    <div class="art" aria-hidden="true">
+      <div class="thread"></div>
+      <div class="tag tag-back"><i></i><b>%</b></div>
+      <div class="tag tag-front"><i></i><b>₩</b><div class="barcode"></div></div>
+    </div>
+  </section>
+  <section aria-label="묶음상품 비교" class="calculator">
+    <div class="toolbar">
+      <div class="modes" role="group" aria-label="상품 비교 기준">
+        <button type="button" data-mode="volume" aria-pressed="true">용량</button>
+        <button type="button" data-mode="weight" aria-pressed="false">무게</button>
+        <button type="button" data-mode="count" aria-pressed="false">개수</button>
+      </div>
+      <button type="button" id="reset" class="reset"><span aria-hidden="true">↻</span> 예시로 복원</button>
+    </div>
+    <div class="products" id="products"></div>
+    <button id="add-product" type="button" class="add-product" aria-controls="products"><span class="add-icon" aria-hidden="true">+</span><span id="add-text">상품 C 추가</span><span class="slots" id="slot-count">2 / 4</span></button>
+    <section class="result" aria-labelledby="result-title" id="result">
+      <div class="result-copy"><span class="result-label"><i aria-hidden="true" class="receipt-icon"></i> 단위 가격 비교</span>
+        <h2 id="result-title"></h2><p id="result-detail"></p>
+      </div>
+      <div class="bars" id="bars"></div>
+    </section>
+    <p role="status" id="announce" class="sr-only"></p>
+  </section>
+</main>
+<template id="product-template">
+  <section class="product">
+    <div class="product-head"><span class="letter" aria-hidden="true"></span><h2></h2><button class="exclude" type="button" hidden>제외</button></div>
+    <div class="fields">
+      <div class="field price-field"><label data-label="price">묶음 전체 가격</label><div class="entry"><input data-key="price" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="suffix">원</span></div></div>
+      <div class="pair">
+        <div class="field"><label data-label="size"></label><div class="entry"><input data-key="size" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><select data-key="unit"></select><span class="count-unit suffix" hidden>개</span></div></div>
+        <div class="field"><label data-label="qty"></label><div class="entry"><input data-key="qty" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="qty-unit suffix"></span></div></div>
+      </div>
+    </div>
+    <p class="field-note" hidden></p>
+    <div class="subtotal"><span class="subtotal-label"></span><strong class="subtotal-value"></strong></div>
+  </section>
+</template>
+<dialog id="guide" aria-labelledby="guide-title"><div class="dialog-body">
+  <h2 id="guide-title">사용법</h2>
+  <ol><li>음료는 <b>용량</b>, 식품은 <b>무게</b>, 낱개 상품은 <b>개수</b>를 선택하세요.</li>
+  <li>각 상품에 <b>실제 결제할 전체 가격</b>과 구성 수량을 입력하세요. 2+1이라면 받는 3개를 모두 포함해요.</li>
+  <li>상품 추가 버튼으로 C와 D까지 비교할 수 있어요. 추가한 상품은 카드의 ‘제외’로 빼세요.</li>
+  <li>결과에는 입력을 마친 상품만 포함돼요. 절약률은 가장 비싼 단가에서 가장 싼 단가로 바꿨을 때의 차이예요.</li></ol>
+  <p>예를 들어 10개입 물티슈 3팩은 ‘개수’에서 한 팩당 10개, 묶음 수량 3팩으로 입력해요.</p>
+  <form method="dialog"><button autofocus class="close">확인</button></form>
+</div></dialog>
+</body></html>
